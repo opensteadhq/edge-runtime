@@ -7,6 +7,8 @@ ARG ONNXRUNTIME_VERSION
 ARG GIT_V_TAG
 ARG PROFILE=release
 ARG FEATURES
+ARG CARGO_BUILD_JOBS=2
+ENV CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS
 
 RUN apt-get update && apt-get install -y llvm-dev libclang-dev clang cmake binutils \
     libblas-dev liblapack-dev libopenblas-dev
@@ -30,6 +32,11 @@ RUN objcopy --strip-debug \
 
 # Application runtime without ONNX
 FROM debian:bookworm-slim as edge-runtime-base
+ARG VCS_REF
+LABEL org.opencontainers.image.source="https://github.com/opensteadhq/edge-runtime" \
+      org.opencontainers.image.revision=$VCS_REF \
+      org.opencontainers.image.title="Openstead Edge Runtime"
+ENTRYPOINT ["edge-runtime"]
 
 RUN apt-get update && apt-get install -y libssl-dev \
     libblas-dev liblapack-dev libopenblas-dev \
