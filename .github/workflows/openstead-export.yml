@@ -1,0 +1,33 @@
+name: Export pinned Openstead engine
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Export image
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          docker pull ghcr.io/opensteadhq/edge-runtime:sha-$REVISION
+          docker save ghcr.io/opensteadhq/edge-runtime:sha-$REVISION | gzip -1 > engine.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-image
+          path: engine.tar.gz
+          retention-days: 1
+          compression-level: 0
