@@ -1,5 +1,8 @@
 name: Export pinned Openstead engine
 on:
+  push:
+    branches: [openstead]
+    paths: [.github/workflows/openstead-export.yml]
   workflow_dispatch:
     inputs:
       revision:
@@ -20,7 +23,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Export image
         env:
-          REVISION: ${{ inputs.revision }}
+          REVISION: ${{ inputs.revision || '0bfc07012d0aed9982dc62be64a0a738658597e0' }}
         run: |
           [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
           docker pull ghcr.io/opensteadhq/edge-runtime:sha-$REVISION
