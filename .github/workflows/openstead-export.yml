@@ -27,10 +27,19 @@ jobs:
         run: |
           [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
           docker pull ghcr.io/opensteadhq/edge-runtime:sha-$REVISION
-          docker save ghcr.io/opensteadhq/edge-runtime:sha-$REVISION | gzip -1 > engine.tar.gz
+          mkdir -p rootfs/usr/local/bin
+          container=$(docker create ghcr.io/opensteadhq/edge-runtime:sha-$REVISION)
+          docker cp "$container":/usr/local/bin/edge-runtime rootfs/usr/local/bin/edge-runtime
+          docker run --rm --entrypoint sh ghcr.io/opensteadhq/edge-runtime:sha-$REVISION -c 'ldd /usr/local/bin/edge-runtime' > libraries.txt
+          awk '/=> \/lib/ {print $3} /^\s*\/lib/ {print $1}' libraries.txt | while read -r library; do
+            mkdir -p "rootfs$(dirname "$library")"
+            docker cp -L "$container:$library" "rootfs$library"
+          done
+          docker rm "$container"
+          tar -czf engine-rootfs.tar.gz -C rootfs .
       - uses: actions/upload-artifact@v4
         with:
           name: engine-image
-          path: engine.tar.gz
+          path: engine-rootfs.tar.gz
           retention-days: 1
           compression-level: 0
